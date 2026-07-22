@@ -1,0 +1,182 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --sante-primary: #2a78d6;
+  --sante-primary-dark: #184f95;
+  --sante-ink: #0b0b0b;
+  --sante-ink-secondary: #52514e;
+  --sante-ink-muted: #898781;
+  --sante-surface: #ffffff;
+  --sante-page: #f3f6fa;
+  --sante-border: #e4e9f0;
+  --sante-good: #0ca30c;
+  --sante-warning: #fab219;
+  --sante-critical: #d03b3b;
+  --sante-radius: 14px;
+}
+
+html, body {
+  font-family: 'Inter', system-ui, -apple-system, "Segoe UI", sans-serif;
+  background-color: var(--sante-page);
+  color: var(--sante-ink);
+}
+
+/* ---------- Navbar ---------- */
+.navbar {
+  background: linear-gradient(90deg, #184f95 0%, #2a78d6 60%, #1baf7a 130%) !important;
+  box-shadow: 0 2px 10px rgba(24, 79, 149, 0.18);
+}
+.navbar .navbar-brand {
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  color: #ffffff !important;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.navbar .nav-link {
+  color: rgba(255,255,255,0.85) !important;
+  font-weight: 500;
+  transition: color 0.15s ease;
+}
+.navbar .nav-link:hover, .navbar .nav-link.active {
+  color: #ffffff !important;
+  font-weight: 600;
+}
+.navbar .nav-link.active {
+  border-bottom: 3px solid #ffffff;
+}
+
+/* ---------- Sidebar (filtres) ---------- */
+.bslib-sidebar-layout > .sidebar {
+  background-color: var(--sante-surface) !important;
+  border-right: 1px solid var(--sante-border);
+}
+.sidebar-title {
+  font-weight: 700;
+  color: var(--sante-primary-dark);
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 0.75rem;
+}
+.filtre-note {
+  font-size: 0.78rem;
+  color: var(--sante-ink-muted);
+  margin-top: -0.4rem;
+}
+
+/* ---------- Cards / panneaux ---------- */
+.card, .html-widget, .dataTables_wrapper {
+  border-radius: var(--sante-radius) !important;
+}
+.card {
+  border: 1px solid var(--sante-border) !important;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.04), 0 4px 14px rgba(16, 24, 40, 0.045);
+}
+.card-header {
+  background-color: var(--sante-surface) !important;
+  border-bottom: 1px solid var(--sante-border) !important;
+  font-weight: 700;
+  color: var(--sante-ink);
+  font-size: 0.95rem;
+}
+
+/* ---------- KPI stat tiles (value_box) ---------- */
+.bslib-value-box {
+  border-radius: var(--sante-radius) !important;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.05), 0 4px 14px rgba(16, 24, 40, 0.05);
+  border: 1px solid var(--sante-border);
+}
+.bslib-value-box .value-box-title {
+  font-size: 0.74rem !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bslib-value-box .value-box-value {
+  font-weight: 800 !important;
+  font-size: 1.55rem !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bslib-value-box .value-box-showcase {
+  opacity: 0.9;
+}
+.bslib-value-box .value-box-showcase svg {
+  width: 2rem !important;
+  height: 2rem !important;
+}
+
+/* ---------- Titres de section ---------- */
+h2, h3, .section-title {
+  color: var(--sante-ink);
+  font-weight: 700;
+}
+.section-subtitle {
+  color: var(--sante-ink-secondary);
+  font-size: 0.92rem;
+  margin-top: -0.4rem;
+  margin-bottom: 1rem;
+}
+
+/* ---------- Badges de statut ---------- */
+.badge-sante-bon { background-color: var(--sante-good); color: #fff; }
+.badge-sante-critique { background-color: var(--sante-critical); color: #fff; }
+.badge-sante-neutre { background-color: var(--sante-ink-muted); color: #fff; }
+
+/* ---------- Bandeau pied de page ---------- */
+.footer-sante {
+  padding: 1.25rem 1.5rem;
+  color: var(--sante-ink-muted);
+  font-size: 0.8rem;
+  text-align: center;
+  border-top: 1px solid var(--sante-border);
+  background-color: var(--sante-surface);
+}
+
+/* ---------- Tables DT ---------- */
+table.dataTable thead th {
+  color: var(--sante-primary-dark) !important;
+  border-bottom: 2px solid var(--sante-border) !important;
+  font-weight: 700;
+}
+.dataTables_wrapper .dataTables_filter input,
+.dataTables_wrapper .dataTables_length select {
+  border-radius: 8px;
+  border: 1px solid var(--sante-border);
+}
+
+/* ---------- Boutons ---------- */
+.btn-primary {
+  background-color: var(--sante-primary) !important;
+  border-color: var(--sante-primary) !important;
+}
+.btn-primary:hover {
+  background-color: var(--sante-primary-dark) !important;
+  border-color: var(--sante-primary-dark) !important;
+}
+
+/* ---------- Loader spinner ---------- */
+.shiny-spinner-output-container .spinner {
+  color: var(--sante-primary) !important;
+}
+
+/* ---------- Selectize (filtres multi-select) ---------- */
+.selectize-input {
+  border-radius: 8px !important;
+  border-color: var(--sante-border) !important;
+}
+.selectize-input.focus {
+  border-color: var(--sante-primary) !important;
+  box-shadow: 0 0 0 3px rgba(42, 120, 214, 0.15) !important;
+}
+.selectize-dropdown-content .active {
+  background-color: var(--sante-primary) !important;
+  color: #fff !important;
+}

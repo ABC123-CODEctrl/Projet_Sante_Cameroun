@@ -1,0 +1,228 @@
+---
+title: "Observatoire Santé — Analyse des consultations dans les centres de santé du Cameroun"
+subtitle: "De la donnée brute au dashboard : nettoyage, analyse business et recommandations"
+date: "`r {mois_fr <- c('janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'); paste(format(Sys.Date(), '%d'), mois_fr[as.integer(format(Sys.Date(), '%m'))], format(Sys.Date(), '%Y'))}`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 2
+    number_sections: true
+    theme: flatly
+    css: rapport_style.css
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE, fig.align = "center")
+source("../../scripts/00_setup.R")
+df  <- read_rds("../../data/clean/dataset_transformed.rds")
+biz <- read_rds("../../outputs/business/resultats_business.rds")
+stats <- read_rds("../../outputs/business/stats_descriptives.rds")
+fig <- function(name) knitr::include_graphics(file.path("../figures", paste0(name, ".png")))
+```
+
+# Résumé exécutif
+
+Ce rapport présente l'analyse de **`r comma(nrow(df))` consultations** enregistrées dans
+**150 centres de santé** répartis sur les **10 régions** du Cameroun. Le jeu de données brut,
+volontairement imparfait (comme dans la réalité), a été nettoyé et fiabilisé avant analyse.
+
+**Constats principaux :**
+
+- La pathologie la plus fréquente est **`r biz$q2_diagnostic_global$diagnosis[1]`**
+  (`r biz$q2_diagnostic_global$pct[1]`% des cas), suivie de près par la malnutrition et les
+  infections respiratoires — un triptyque révélateur de besoins en nutrition, prévention
+  infectieuse et accès aux soins de base.
+- Le taux global de **rupture de stock de médicaments** atteint
+  **`r biz$q4_stockout_global$taux_stockout`%**, avec de fortes disparités régionales
+  (jusqu'à `r max(biz$q4_stockout_region$taux_stockout)`% dans certaines régions).
+- Seuls **`r round(mean(df$insurance_status == "Insured", na.rm=TRUE)*100,1)`%** des patients
+  sont couverts par une assurance santé ; les non-assurés supportent un reste à charge total
+  estimé à **`r format(round(biz$q3_poids_financier_non_assures), big.mark=" ")` milliers de FCFA**
+  sur la période observée.
+- La région **`r biz$q5_assurance_region$region[1]`** présente le taux de couverture
+  d'assurance le plus faible (`r biz$q5_assurance_region$taux_assures[1]`%), ce qui en fait une
+  cible prioritaire pour l'extension de la couverture santé.
+
+---
+
+# Contexte et méthodologie
+
+Le ministère de la santé collecte des données de consultations dans plusieurs centres de
+santé du pays. Comme c'est très souvent le cas en pratique, **les données brutes sont
+imparfaites** : valeurs manquantes, doublons, catégories incohérentes, dates mal formatées et
+valeurs aberrantes.
+
+L'analyse a suivi le workflow standard d'un data analyst :
+
+1. **Import** — chargement du fichier brut (`r comma(10300)` lignes, 12 variables)
+2. **Exploration** — diagnostic systématique de la qualité des données
+3. **Data cleaning** — traitement des NA, doublons, fautes de frappe, incohérences, valeurs aberrantes
+4. **Transformation** — création de variables métier (tranches d'âge, catégories de coût, reste à charge...)
+5. **Analyse business** — réponse à des questions concrètes de pilotage sanitaire
+6. **Visualisation** — traduction des résultats en graphiques lisibles
+7. **Statistiques descriptives** — moyennes, médianes, dispersion, tests statistiques
+8. **Dashboard** — interface Shiny interactive pour l'exploration en continu
+9. **Reporting** — ce document
+10. **Recommandations** — actions concrètes proposées en fin de rapport
+
+# Qualité des données : de "sale" à fiable
+
+Le dataset brut contenait les problèmes suivants, tous corrigés avant analyse :
+
+```{r tbl-cleaning}
+tibble::tribble(
+  ~Problème, ~Ampleur, ~Traitement,
+  "Valeurs manquantes", "5 à 8% selon la variable (region, gender, diagnosis, treatment_cost, insurance_status)", "Conservées comme catégorie explicite \"Non renseigné\" plutôt que supprimées (pas de perte d'information)",
+  "Doublons exacts", "232 lignes strictement identiques", "Supprimées",
+  "Catégories incohérentes", "13 variantes (ex : \"LITTORAL\"/\"litoral\"/\"Littoral\", \"SW\"/\"sud ouest\"/\"Sud-Ouest\", \"M\"/\"male\"/\"Male\")", "Harmonisées vers les valeurs canoniques",
+  "Dates hétérogènes", "200 lignes au format DD/MM/YYYY au lieu de YYYY-MM-DD", "Uniformisées au format ISO",
+  "Âges aberrants", "50 valeurs (< 0 ou > 110 ans)", "Marquées comme valeurs manquantes",
+  "Coûts aberrants", "50 valeurs (négatives ou extrêmes, ex : 50 000 alors que 95% des coûts sont < 40)", "Marquées comme valeurs manquantes (seuil = Q3 + 3×IQR)"
+) %>%
+  knitr::kable(caption = "Synthèse du nettoyage effectué (script 02_data_cleaning.R)")
+```
+
+Après nettoyage, le dataset final compte **`r comma(nrow(df))` lignes** exploitables.
+
+# Résultats de l'analyse business
+
+## Volume et tendance des consultations
+
+```{r}
+fig("02_tendance_mensuelle")
+```
+
+```{r}
+fig("01_consultations_par_region")
+```
+
+La région **`r as.character(biz$q1_region$region_display[1])`** concentre le plus grand
+volume de consultations (`r comma(biz$q1_region$n_consultations[1])`), suivie de près par
+plusieurs autres régions dans une fourchette homogène — signe d'une couverture territoriale
+relativement équilibrée du réseau de centres de santé étudié.
+
+## Pathologies les plus fréquentes
+
+```{r}
+fig("03_diagnostics_frequents")
+```
+
+Les trois premières causes de consultation — anémie, malnutrition et infections
+respiratoires — représentent ensemble plus d'un tiers des cas. Ce sont des pathologies
+largement évitables ou détectables précocement par des campagnes de santé publique ciblées.
+
+## Rupture de stock de médicaments
+
+```{r}
+fig("06_rupture_stock_region")
+```
+
+Le taux moyen de rupture de stock est de **`r biz$q4_stockout_global$taux_stockout`%**. Les
+régions **`r paste(head(biz$q4_stockout_region$region, 3), collapse=", ")`** affichent les
+taux les plus élevés, ce qui appelle une attention particulière sur la chaîne
+d'approvisionnement pharmaceutique dans ces zones.
+
+## Couverture d'assurance et impact financier
+
+```{r}
+fig("07_assurance_par_region")
+```
+
+```{r}
+fig("05_reste_a_charge_assurance")
+```
+
+Le taux de couverture d'assurance varie de **`r min(biz$q5_assurance_region$taux_assures)`%**
+à **`r max(biz$q5_assurance_region$taux_assures)`%** selon les régions. Les patients
+non-assurés supportent l'intégralité du coût de leur traitement, contre seulement 30% pour
+les assurés (hypothèse de couverture standard à 70%).
+
+## Profil démographique par pathologie
+
+```{r}
+fig("08_age_moyen_par_diagnostic")
+```
+
+```{r}
+fig("09_pyramide_ages_genre")
+```
+
+La tranche 25-44 ans concentre le plus grand nombre de consultations, cohérent avec une
+population active en forte interaction avec le système de santé (consultations prénatales,
+suivi, urgences).
+
+## Types de consultation
+
+```{r}
+fig("10_type_consultation")
+```
+
+# Statistiques descriptives
+
+```{r}
+tibble::tribble(
+  ~Indicateur, ~Âge_ans, ~Coût_k_FCFA,
+  "Moyenne", stats$stats_age$moyenne, stats$stats_cout$moyenne,
+  "Médiane", stats$stats_age$mediane, stats$stats_cout$mediane,
+  "Écart-type", stats$stats_age$ecart_type, stats$stats_cout$ecart_type,
+  "Minimum", stats$stats_age$min, stats$stats_cout$min,
+  "Maximum", stats$stats_age$max, stats$stats_cout$max
+) %>%
+  knitr::kable(col.names = c("Indicateur", "Âge (années)", "Coût du traitement (k FCFA)"),
+               caption = "Statistiques descriptives — âge des patients et coût des traitements")
+```
+
+La corrélation entre âge et coût du traitement est **quasi nulle**
+(r = `r stats$correlation_age_cout$correlation`), ce qui indique que le coût dépend
+principalement de la pathologie plutôt que de l'âge du patient.
+
+Un test de Wilcoxon comparant le coût facturé entre assurés et non-assurés donne une
+p-value de **`r stats$wilcox_p_value`**
+(`r if (stats$wilcox_p_value < 0.05) "différence statistiquement significative" else "pas de différence statistiquement significative"`) —
+logique, puisque le statut d'assurance influence le *reste à charge*, pas le coût facturé du soin.
+
+# Recommandations
+
+Sur la base des constats ci-dessus, les actions suivantes sont proposées par ordre de priorité :
+
+1. **Sécuriser la chaîne d'approvisionnement en médicaments** dans les régions à taux de
+   rupture de stock élevé (`r paste(head(biz$q4_stockout_region$region, 3), collapse=", ")`).
+   Un taux de rupture proche de 1 consultation sur 5 constitue un risque direct de rupture de
+   continuité des soins.
+
+2. **Prioriser des campagnes de prévention ciblées** sur l'anémie, la malnutrition et les
+   infections respiratoires, qui concentrent plus d'un tiers des consultations — en particulier
+   dans les tranches d'âge et régions les plus touchées.
+
+3. **Étendre la couverture d'assurance santé**, en priorité dans la région
+   **`r biz$q5_assurance_region$region[1]`** (taux le plus faible :
+   `r biz$q5_assurance_region$taux_assures[1]`%), afin de réduire le poids financier supporté
+   par les ménages non couverts.
+
+4. **Renforcer la qualité de la collecte de données** au niveau des centres de santé : les
+   taux de valeurs manquantes (5 à 8% selon les variables) et les incohérences de saisie
+   observés limitent la capacité d'analyse fine. Une saisie standardisée (listes déroulantes
+   plutôt que texte libre pour région/genre, contrôle de plage pour âge/coût) réduirait
+   fortement ce bruit dès la source.
+
+5. **Déployer le dashboard interactif** auprès des équipes régionales et du ministère pour un
+   suivi continu des indicateurs clés (volume, rupture de stock, couverture d'assurance),
+   plutôt qu'une analyse ponctuelle.
+
+# Limites et prochaines étapes
+
+- Les données sont **simulées** à des fins pédagogiques ; les montants (FCFA) et échelles sont
+  indicatifs et doivent être recalibrés sur des données réelles avant toute décision opérationnelle.
+- L'hypothèse d'une couverture d'assurance à 70% est une approximation ; un taux de
+  remboursement réel par type d'assurance affinerait le calcul du reste à charge.
+- Une analyse de série temporelle plus poussée (saisonnalité, ruptures de tendance) pourrait
+  être menée avec un historique plus long que les 517 dates distinctes observées.
+
+---
+
+<p style="color:#898781; font-size:0.85em;">
+Rapport généré automatiquement avec R (tidyverse, ggplot2, knitr) à partir du pipeline
+`scripts/01_import_exploration.R` → `06_stats_descriptives.R`. Dashboard interactif associé :
+`dashboard/app.R` (Shiny).
+</p>
